@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { useSession } from "@/components/SessionProvider";
 import { createClient } from "@/lib/supabase/client";
-import { BASE_PATH } from "@/lib/paths";
+import { absoluteUrl } from "@/lib/paths";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,8 +31,10 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        // O Pages serve o app estatico; o callback e uma pagina do proprio app.
-        emailRedirectTo: `${window.location.origin}${BASE_PATH}/auth/callback`,
+        // Explicito e montado em runtime: o mesmo build funciona em
+        // localhost e em producao, sem depender da Site URL do dashboard.
+        // (A URL ainda precisa estar na allowlist de Redirect URLs.)
+        emailRedirectTo: absoluteUrl("/auth/callback"),
       },
     });
 

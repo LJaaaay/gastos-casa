@@ -125,7 +125,25 @@ declare
   v_total      numeric(12,2);
   v_shares     numeric(12,2);
 begin
-  v_expense_id := coalesce(new.expense_id, old.expense_id, new.id, old.id);
+  -- A mesma funcao atende dois triggers, em tabelas com colunas
+  -- diferentes. NEW/OLD sao resolvidos quando o plpgsql compila o
+  -- bloco, nao em runtime: um coalesce(new.expense_id, new.id) estoura
+  -- com "record new has no field ..." do lado errado, e em DELETE o
+  -- NEW nem esta atribuido. Por isso ramifica em tg_table_name e so
+  -- toca no campo que existe naquela tabela.
+  if tg_table_name = 'expense_shares' then
+    if tg_op = 'DELETE' then
+      v_expense_id := old.expense_id;
+    else
+      v_expense_id := new.expense_id;
+    end if;
+  else
+    if tg_op = 'DELETE' then
+      v_expense_id := old.id;
+    else
+      v_expense_id := new.id;
+    end if;
+  end if;
 
   select amount into v_total from public.expenses where id = v_expense_id;
   if v_total is null then
